@@ -58,6 +58,22 @@ class TestCommandRegistration(unittest.TestCase):
         self.mock_ctx.invocation.data['command_string'] = command
         return command
 
+    def test_custom_arguments_loader_on_command(self):
+        cl = CLICommandsLoader(self.mock_ctx)
+        with CommandGroup(cl, 'test', '{}#{{}}'.format(__name__)) as group:
+            group.command('sample', 'TestCommandRegistration.sample_command_handler',
+                          arguments_loader=lambda: [('custom', CLICommandArgument('custom'))])
+        command = cl.command_table['test sample']
+        command.load_arguments()
+        self.assertEqual(list(command.arguments), ['custom'])
+
+    def test_custom_description_loader_on_group(self):
+        cl = CLICommandsLoader(self.mock_ctx)
+        with CommandGroup(cl, 'test', '{}#{{}}'.format(__name__),
+                          description_loader=lambda: 'Group description') as group:
+            group.command('sample', 'TestCommandRegistration.sample_command_handler')
+        self.assertEqual(cl.command_table['test sample'].description(), 'Group description')
+
     def test_register_cli_argument(self):
         cl = CLICommandsLoader(self.mock_ctx)
         command_name = self._set_command_name('test register sample-command')
