@@ -7,6 +7,7 @@ import os
 import stat
 import unittest
 import shutil
+import tempfile
 from unittest import mock
 import configparser
 
@@ -18,6 +19,88 @@ def clean_local_temp_folder():
     local_temp_folders = os.path.join(os.getcwd(), TEMP_FOLDER_NAME)
     if os.path.exists(local_temp_folders):
         shutil.rmtree(local_temp_folders)
+
+
+class TestCLIConfigDirectory(unittest.TestCase):
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.directory = directory.name
+        self.default_dir = os.path.join(self.directory, 'default')
+        default_patch = mock.patch.object(CLIConfig, '_DEFAULT_CONFIG_DIR', self.default_dir)
+        default_patch.start()
+        self.addCleanup(default_patch.stop)
+        environment_patch = mock.patch.dict(os.environ, {}, clear=True)
+        environment_patch.start()
+        self.addCleanup(environment_patch.stop)
+
+    def test_environment_override_creates_only_selected_directory(self):
+        selected_dir = os.path.join(self.directory, 'selected')
+        os.environ['CLI_CONFIG_DIR'] = selected_dir
+
+        config = CLIConfig()
+
+        self.assertEqual(config.config_dir, selected_dir)
+        self.assertTrue(os.path.isdir(selected_dir))
+        self.assertFalse(os.path.exists(self.default_dir))
+        config.set_value('test', 'value', 'persisted')
+        self.assertEqual(CLIConfig().get('test', 'value'), 'persisted')
+
+    def test_environment_override_does_not_touch_unusable_default(self):
+        # A file in the unused default path makes mkdir fail on every OS.
+        with open(self.default_dir, 'w', encoding='utf-8') as stream:
+            stream.write('not a directory')
+        unusable_dir = os.path.join(self.default_dir, 'config')
+        selected_dir = os.path.join(self.directory, 'selected')
+        os.environ['CLI_CONFIG_DIR'] = selected_dir
+
+        with mock.patch.object(CLIConfig, '_DEFAULT_CONFIG_DIR', unusable_dir):
+            config = CLIConfig()
+
+        self.assertEqual(config.config_dir, selected_dir)
+        self.assertTrue(os.path.isdir(selected_dir))
+        with open(self.default_dir, encoding='utf-8') as stream:
+            self.assertEqual(stream.read(), 'not a directory')
+
+    def test_custom_prefix_override_takes_precedence_over_argument(self):
+        argument_dir = os.path.join(self.directory, 'argument')
+        selected_dir = os.path.join(self.directory, 'selected')
+        os.environ['MYAPP_CONFIG_DIR'] = selected_dir
+
+        config = CLIConfig(config_dir=argument_dir, config_env_var_prefix='myapp')
+
+        self.assertEqual(config.config_dir, selected_dir)
+        self.assertTrue(os.path.isdir(selected_dir))
+        self.assertFalse(os.path.exists(argument_dir))
+
+    def test_directory_is_created_after_user_expansion(self):
+        selected_dir = os.path.join(self.directory, 'expanded')
+        previous_dir = os.getcwd()
+        self.addCleanup(os.chdir, previous_dir)
+        os.chdir(self.directory)
+
+        with mock.patch('knack.config.os.path.expanduser', return_value=selected_dir):
+            config = CLIConfig(config_dir=os.path.join('~', 'custom'))
+
+        self.assertEqual(config.config_dir, selected_dir)
+        self.assertTrue(os.path.isdir(selected_dir))
+        self.assertFalse(os.path.exists(os.path.join(self.directory, '~')))
+
+    def test_default_directory_is_created_without_override(self):
+        config = CLIConfig()
+
+        self.assertEqual(config.config_dir, self.default_dir)
+        self.assertTrue(os.path.isdir(self.default_dir))
+
+    def test_argument_directory_is_created_without_override(self):
+        argument_dir = os.path.join(self.directory, 'argument')
+
+        config = CLIConfig(config_dir=argument_dir)
+
+        self.assertEqual(config.config_dir, argument_dir)
+        self.assertTrue(os.path.isdir(argument_dir))
+        self.assertFalse(os.path.exists(self.default_dir))
 
 
 class TestCLIConfig(unittest.TestCase):
