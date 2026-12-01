@@ -37,11 +37,11 @@ class CLIConfig(object):
         :type config_file_name: str
         """
         config_dir = config_dir or CLIConfig._DEFAULT_CONFIG_DIR
-        ensure_dir(config_dir)
         config_env_var_prefix = config_env_var_prefix or CLIConfig._DEFAULT_CONFIG_ENV_VAR_PREFIX
         env_var_prefix = '{}_'.format(config_env_var_prefix.upper())
         default_config_dir = os.path.expanduser(config_dir)
         self.config_dir = os.environ.get('{}CONFIG_DIR'.format(env_var_prefix), default_config_dir)
+        ensure_dir(self.config_dir)
         configuration_file_name = config_file_name or CLIConfig._DEFAULT_CONFIG_FILE_NAME
         self.config_path = os.path.join(self.config_dir, configuration_file_name)
         self._env_var_format = '{}{}'.format(env_var_prefix, '{section}_{option}')
