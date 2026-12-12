@@ -214,7 +214,8 @@ class CLI(object):  # pylint: disable=too-many-instance-attributes
                     # Disable color if we can't enable it
                     self.enable_color = False
 
-            args = self.completion.get_completion_args() or args
+            # Command normalization and help expansion modify arguments in place.
+            args = list(self.completion.get_completion_args() or args)
 
             self.logging.configure(args)
             logger.debug('Command arguments: %s', args)
