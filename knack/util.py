@@ -148,6 +148,8 @@ def todict(obj, post_processor=None):  # pylint: disable=too-many-return-stateme
         return str(obj)
     if hasattr(obj, '_asdict'):
         return todict(obj._asdict(), post_processor)
+    if isinstance(obj, tuple):
+        return tuple(todict(item, post_processor) for item in obj)
     if hasattr(obj, '__dict__'):
         result = {to_camel_case(k): todict(v, post_processor)
                   for k, v in obj.__dict__.items()
