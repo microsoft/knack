@@ -58,9 +58,9 @@ class CLIConfig(object):
             logger.warning("The working directory has been deleted or recreated. "
                            "Local config is ignored.")
 
-        config_dir_name = os.path.basename(self.config_dir)
+        self._config_dir_name = os.path.basename(os.path.normpath(self.config_dir))
         while current_dir:
-            current_config_dir = os.path.join(current_dir, config_dir_name)
+            current_config_dir = os.path.join(current_dir, self._config_dir_name)
             # Stop if already in the default .azure
             if (os.path.normcase(os.path.normpath(current_config_dir)) ==
                     os.path.normcase(os.path.normpath(self.config_dir))):
@@ -149,7 +149,7 @@ class CLIConfig(object):
 
     def set_value(self, section, option, value):
         if self.use_local_config:
-            current_config_dir = os.path.join(os.getcwd(), os.path.basename(self.config_dir))
+            current_config_dir = os.path.join(os.getcwd(), self._config_dir_name)
             config_file_path = os.path.join(current_config_dir, os.path.basename(self.config_path))
             if config_file_path == self._config_file_chain[0].config_path:
                 self._config_file_chain[0].set_value(section, option, value)
