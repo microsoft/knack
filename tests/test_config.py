@@ -5,6 +5,7 @@
 
 import os
 import stat
+import tempfile
 import unittest
 import shutil
 from unittest import mock
@@ -223,6 +224,29 @@ class TestCLIConfig(unittest.TestCase):
                 items_result = self.cli_config.items(file_section)
                 self.assertEqual(len(items_result), 1)
                 self.assertEqual(items_result[0]['value'], file_value)
+
+    def test_read_local_config_with_trailing_directory_separator(self):
+        with tempfile.TemporaryDirectory() as root:
+            project = os.path.join(root, 'project')
+            os.mkdir(project)
+            config_dir = os.path.join(root, '.cli')
+            with mock.patch('os.getcwd', return_value=project):
+                config = CLIConfig(config_dir=config_dir, use_local_config=True)
+                config.set_value('core', 'color', 'blue')
+                reloaded = CLIConfig(config_dir=config_dir + os.sep, use_local_config=True)
+                self.assertEqual(reloaded.get('core', 'color'), 'blue')
+
+    def test_local_config_with_trailing_directory_separator(self):
+        with tempfile.TemporaryDirectory() as root:
+            project = os.path.join(root, 'project')
+            os.mkdir(project)
+            config_dir = os.path.join(root, '.cli')
+            with mock.patch('os.getcwd', return_value=project):
+                config = CLIConfig(config_dir=config_dir + os.sep, use_local_config=True)
+                config.set_value('core', 'color', 'blue')
+                self.assertFalse(os.path.exists(os.path.join(project, 'config')))
+                reloaded = CLIConfig(config_dir=config_dir, use_local_config=True)
+                self.assertEqual(reloaded.get('core', 'color'), 'blue')
 
     def test_set_config_value(self):
         self.cli_config.set_value('test_section', 'test_option', 'a_value')
