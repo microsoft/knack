@@ -37,6 +37,16 @@ class TestUtils(unittest.TestCase):
         expected = [{'a': 'b'}]
         self.assertEqual(actual, expected)
 
+    def test_todict_tuple_with_date_and_namedtuple(self):
+        Event = namedtuple('Event', 'name')
+        value = {'events': (date(2024, 2, 29), Event('demo'))}
+        self.assertEqual(todict(value), {'events': ('2024-02-29', {'name': 'demo'})})
+
+    def test_todict_applies_post_processor_inside_tuple(self):
+        value = ({'name': 'demo'},)
+        result = todict(value, lambda original, converted: converted['name'])
+        self.assertEqual(result, ('demo',))
+
     def test_application_todict_obj(self):
         MyObject = namedtuple('MyObject', 'a b')
         the_input = MyObject('x', 'y')
