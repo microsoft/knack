@@ -166,6 +166,14 @@ class TestCLIConfig(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.cli_config.getboolean(section, option)
 
+    def test_items_literal_section(self):
+        dotted = self.cli_config.env_var_name('my.section', 'option')
+        other = self.cli_config.env_var_name('my_section', 'other')
+        with mock.patch.dict(os.environ, {dotted: 'value', other: 'unrelated'}, clear=True):
+            self.assertEqual(self.cli_config.items('my.section'), [
+                {'name': 'option', 'value': 'value', 'source': dotted}
+            ])
+
     def test_items(self):
         file_section = "MySection"
         file_value = 'file_value'
