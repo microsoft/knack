@@ -227,7 +227,17 @@ class _ConfigFile(object):
                 configfile.write(self.config_comment + '\n')
             config.write(configfile)
         os.chmod(self.config_path, stat.S_IRUSR | stat.S_IWUSR)
-        self.config_parser.read(self.config_path)
+        # Reading into the old parser merges in deleted sections and options.
+        self.config_parser = self._read_config()
+
+    def _read_config(self):
+        config = configparser.ConfigParser()
+        try:
+            with open(self.config_path, encoding=CONFIG_FILE_ENCODING) as stream:
+                config.read_file(stream)
+        except FileNotFoundError:
+            pass
+        return config
 
     def set_value(self, section, option, value):
         config = configparser.ConfigParser()
@@ -240,23 +250,22 @@ class _ConfigFile(object):
         self.set(config)
 
     def remove_option(self, section, option):
-        existed = False
-        if self.config_parser:
-            try:
-                existed = self.config_parser.remove_option(section, option)
-                self.set(self.config_parser)
-            except configparser.NoSectionError:
-                pass
+        # Another CLI invocation may have updated the file since startup.
+        self.config_parser = self._read_config()
+        try:
+            existed = self.config_parser.remove_option(section, option)
+        except configparser.NoSectionError:
+            return False
+        if existed:
+            self.set(self.config_parser)
         return existed
 
     def remove_section(self, section):
-        if self.config_parser and self.config_parser.remove_section(section):
+        self.config_parser = self._read_config()
+        if self.config_parser.remove_section(section):
             self.set(self.config_parser)
             return True
         return False
 
     def clear(self):
-        if self.config_parser:
-            for section in self.config_parser.sections():
-                self.config_parser.remove_section(section)
-            self.set(self.config_parser)
+        self.set(configparser.ConfigParser())
