@@ -142,7 +142,9 @@ class CLI(object):  # pylint: disable=too-many-instance-attributes
         :param handler: A callback to handle the event
         :type handler: function
         """
-        self._event_handlers[event_name].append(handler)
+        handlers = self._event_handlers[event_name]
+        if handler not in handlers:
+            handlers.append(handler)
 
     def unregister_event(self, event_name, handler):
         """ Unregister a callable that will be called when event is raised.
