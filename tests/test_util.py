@@ -6,12 +6,31 @@
 import unittest
 from collections import namedtuple
 from datetime import date, time, datetime
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import mock
 
-from knack.util import todict, to_snake_case, is_modern_terminal
+from knack.util import ensure_dir, todict, to_snake_case, is_modern_terminal
 
 
 class TestUtils(unittest.TestCase):
+
+    def test_ensure_dir_creates_nested_directory_and_accepts_existing_directory(self):
+        with TemporaryDirectory() as root:
+            path = Path(root, 'parent', 'child')
+            ensure_dir(path)
+            ensure_dir(path)
+            self.assertTrue(path.is_dir())
+
+    def test_ensure_dir_raises_if_a_file_already_occupies_path(self):
+        with TemporaryDirectory() as root:
+            path = Path(root, 'config')
+            path.write_text('keep this file', encoding='utf-8')
+
+            with self.assertRaises(FileExistsError):
+                ensure_dir(path)
+
+            self.assertEqual(path.read_text(encoding='utf-8'), 'keep this file')
 
     def test_application_todict_none(self):
         the_input = None
