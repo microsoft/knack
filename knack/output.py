@@ -6,7 +6,7 @@
 import errno
 import json
 import traceback
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from io import StringIO
 
 from .events import EVENT_INVOKER_POST_PARSE_ARGS, EVENT_PARSER_GLOBAL_CREATE
@@ -185,7 +185,7 @@ class _TableOutput(object):  # pylint: disable=too-few-public-methods
                 if k in _TableOutput.SKIP_KEYS:
                     continue
                 if item[k] is not None and not isinstance(item[k], (list, dict, set)):
-                    new_entry[_TableOutput._capitalize_first_char(k)] = item[k]
+                    new_entry[k] = item[k]
         except AttributeError:
             # handles odd cases where a string/bool/etc. is returned
             if isinstance(item, list):
@@ -206,7 +206,14 @@ class _TableOutput(object):  # pylint: disable=too-few-public-methods
     def dump(self, data):
         from tabulate import tabulate
         table_data = self._auto_table(data)
-        table_str = tabulate(table_data, headers="keys", tablefmt="simple",
+        # Keep raw keys for lookup. Even keys in different rows can share a display heading.
+        keys = {key for row in table_data for key in row}
+        headers = {key: self._capitalize_first_char(key) for key in keys}
+        counts = Counter(headers.values())
+        for key, heading in headers.items():
+            if counts[heading] > 1:
+                headers[key] = key
+        table_str = tabulate(table_data, headers=headers, tablefmt="simple",
                              disable_numparse=True) if table_data else ''
         if table_str == '\n':
             raise ValueError('Unable to extract fields for table.')

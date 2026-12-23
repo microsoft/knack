@@ -162,6 +162,27 @@ contents: こんにちは
 True      0      0b1f6472
 """))
 
+    def test_out_table_colliding_headings(self):
+        row = {'mW': 2000000000, 'MW': 2, 'name': 'sample'}
+        for query, headings, values in [
+                (False, ['MW', 'mW', 'Name'], ['2', '2000000000', 'sample']),
+                (True, ['mW', 'MW', 'Name'], ['2000000000', '2', 'sample'])]:
+            with self.subTest(query=query):
+                lines = format_table(CommandResultItem(row, is_query_active=query)).splitlines()
+                self.assertEqual(lines[0].split(), headings)
+                self.assertEqual(lines[2].split(), values)
+
+    def test_out_table_colliding_headings_across_rows(self):
+        lines = format_table(CommandResultItem([{'MW': 2}, {'mW': 2000000000}])).splitlines()
+        self.assertEqual(lines[0].split(), ['MW', 'mW'])
+        self.assertEqual(lines[2], '2')
+        self.assertEqual(lines[3].strip(), '2000000000')
+        self.assertEqual(lines[3].index('2000000000'), lines[0].index('mW'))
+
+    def test_out_table_filtered_keys_do_not_collide(self):
+        rows = [{'mW': 2, 'MW': None}, {'mW': 3, 'MW': []}]
+        self.assertEqual(format_table(CommandResultItem(rows)).splitlines()[0], 'MW')
+
     def test_out_table_list_of_lists(self):
         output_producer = OutputProducer(cli_ctx=self.mock_ctx)
         obj = [['a', 'b'], ['c', 'd']]
