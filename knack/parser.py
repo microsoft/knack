@@ -302,6 +302,6 @@ class CLICommandParser(argparse.ArgumentParser):
                     name=argparse._get_action_name(action))  # pylint: disable=protected-access
                 logger.error(error_msg)
                 # Show all allowed values
-                suggestion_msg = "Allowed values: " + ', '.join(action.choices)
+                suggestion_msg = "Allowed values: " + ', '.join(map(str, action.choices))
                 print(suggestion_msg, file=sys.stderr)
             self.exit(2)

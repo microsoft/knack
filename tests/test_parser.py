@@ -131,6 +131,16 @@ class TestParser(unittest.TestCase):
         actual = self.io.getvalue()
         assert "is not a valid value for" in actual
 
+    @redirect_io
+    def test_check_value_integer_choices(self):
+        parser = CLICommandParser()
+        parser.add_argument('--attempts', type=int, choices=[1, 2, 3])
+        self.assertEqual(parser.parse_args(['--attempts', '2']).attempts, 2)
+        with self.assertRaises(SystemExit) as cm:
+            parser.parse_args(['--attempts', '4'])
+        self.assertEqual(cm.exception.code, 2)
+        self.assertIn('Allowed values: 1, 2, 3', self.io.getvalue())
+
     def test_cli_ctx_type_error(self):
         with self.assertRaises(TypeError):
             CLICommandParser(cli_ctx=object())
