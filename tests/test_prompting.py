@@ -271,6 +271,20 @@ class TestPrompting(unittest.TestCase):
             self.assertTrue(actual_result)
 
     @mock.patch('sys.stdin.isatty', return_value=True)
+    def test_prompt_choice_list_empty(self, _):
+        with mock.patch('knack.prompting._input', side_effect=AssertionError('Unexpected prompt')) as read_input:
+            with self.assertRaisesRegex(ValueError, 'at least one choice'):
+                prompt_choice_list('Choose a color', [])
+            read_input.assert_not_called()
+
+    @mock.patch('sys.stdin.isatty', return_value=False)
+    def test_prompt_choice_list_empty_no_tty(self, _):
+        with mock.patch('knack.prompting._input', side_effect=AssertionError('Unexpected prompt')) as read_input:
+            with self.assertRaises(NoTTYException):
+                prompt_choice_list('Choose a color', [])
+            read_input.assert_not_called()
+
+    @mock.patch('sys.stdin.isatty', return_value=True)
     def test_prompt_choice_list(self, _):
         a_list = ['red', 'blue', 'yellow', 'green']
         with mock.patch('knack.prompting._input', return_value='3'):

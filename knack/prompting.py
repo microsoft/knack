@@ -106,6 +106,8 @@ def prompt_choice_list(msg, a_list, default=1, help_string=None):
     :returns: The list index of the item chosen.
     """
     verify_is_a_tty()
+    if not a_list:
+        raise ValueError('Expected at least one choice.')
     options = '\n'.join([' [{}] {}{}'
                          .format(i + 1,
                                  x['name'] if isinstance(x, dict) and 'name' in x else x,
