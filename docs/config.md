@@ -30,3 +30,13 @@ option = value
 So to set the output type of commands, a user can set the environment variable `CLI_CORE_OUTPUT` or specify the section and option in the config file.
 The environment variable will override the config file.
 Lastly, some configurations (like output type) can be specified on a command-by-command basis also.
+
+### Saving values containing percent signs
+
+By default, `CLIConfig.set_value` accepts ConfigParser interpolation expressions such as `%(name)s`, and `%%` represents one percent sign.
+Use `literal=True` to preserve percent signs in a value such as a URL, without escaping them yourself.
+
+```python
+config.set_value('demo', 'url', 'https://example.org/a%20b', literal=True)
+assert config.get('demo', 'url') == 'https://example.org/a%20b'
+```

@@ -147,7 +147,11 @@ class CLIConfig(object):
             raise ValueError('Not a boolean: {}'.format(val))
         return CLIConfig._BOOLEAN_STATES[val.lower()]
 
-    def set_value(self, section, option, value):
+    def set_value(self, section, option, value, *, literal=False):
+        """Set an option, optionally treating percent signs as literal text."""
+        if literal and isinstance(value, str):
+            # Escape once on write so ConfigParser can keep interpolating other options.
+            value = value.replace('%', '%%')
         if self.use_local_config:
             current_config_dir = os.path.join(os.getcwd(), os.path.basename(self.config_dir))
             config_file_path = os.path.join(current_config_dir, os.path.basename(self.config_path))

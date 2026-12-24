@@ -248,6 +248,21 @@ class TestCLIConfig(unittest.TestCase):
         with self.assertRaises(TypeError):
             self.cli_config.set_value('test_section', 'test_option', False)
 
+    def test_set_literal_percent_values(self):
+        for local in (False, True):
+            self.cli_config.set_to_use_local_config(local)
+            for value in ('https://example.org/a%20b', '50%%', '%(missing)s', '100%'):
+                with self.subTest(local=local, value=value):
+                    self.cli_config.set_value('demo', 'value', value, literal=True)
+                    self.assertEqual(self.cli_config.get('demo', 'value'), value)
+                    reopened = CLIConfig(config_dir=self.cli_config.config_dir, use_local_config=local)
+                    self.assertEqual(reopened.get('demo', 'value'), value)
+
+    def test_set_value_still_interpolates_by_default(self):
+        self.cli_config.set_value('demo', 'name', 'example')
+        self.cli_config.set_value('demo', 'value', '%(name)s 50%%')
+        self.assertEqual(self.cli_config.get('demo', 'value'), 'example 50%')
+
     def test_set_config_value_file_permissions(self):
         self.cli_config.set_value('test_section', 'test_option', 'a_value')
         file_mode = os.stat(self.cli_config.config_path).st_mode
