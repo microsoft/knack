@@ -166,6 +166,54 @@ class TestCLIConfig(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.cli_config.getboolean(section, option)
 
+    def test_items_literal_section_names(self):
+        sections = ['cloud.prod', 'cloud[prod]', 'cloud(prod)', 'cloud+prod', 'cloud[']
+        for section in sections:
+            with self.subTest(section=section):
+                env_name = self.cli_config.env_var_name(section, 'option')
+                with mock.patch.dict(os.environ, {env_name: 'env_value'}, clear=True):
+                    self.assertEqual(self.cli_config.get(section, 'option'), 'env_value')
+                    self.assertEqual(self.cli_config.items(section), [
+                        {'name': 'option', 'value': 'env_value', 'source': env_name}
+                    ])
+
+    def test_items_do_not_match_other_sections(self):
+        section = 'cloud.prod'
+        self.cli_config.set_value(section, 'option', 'file_value')
+        with mock.patch.dict(os.environ, {
+            'CLI_CLOUDXPROD_OPTION': 'other_section',
+            'CLI_CLOUDXPROD_EXTRA': 'other_option',
+        }, clear=True):
+            self.assertEqual(self.cli_config.get(section, 'option'), 'file_value')
+            self.assertEqual(self.cli_config.items(section), [
+                {'name': 'option', 'value': 'file_value', 'source': self.cli_config.config_path}
+            ])
+
+    def test_items_literal_environment_prefix(self):
+        config = CLIConfig(config_dir=new_temp_folder(), config_env_var_prefix='cli.test')
+        env_name = config.env_var_name('core', 'option')
+        with mock.patch.dict(os.environ, {
+            env_name: 'env_value',
+            'CLIXTEST_CORE_EXTRA': 'other_prefix',
+        }, clear=True):
+            self.assertEqual(config.get('core', 'option'), 'env_value')
+            self.assertEqual(config.items('core'), [
+                {'name': 'option', 'value': 'env_value', 'source': env_name}
+            ])
+
+    def test_items_parentheses_in_prefix_and_section(self):
+        config = CLIConfig(config_dir=new_temp_folder(), config_env_var_prefix='cli(')
+        section = 'core)'
+        env_name = config.env_var_name(section, 'retry_2')
+        with mock.patch.dict(os.environ, {
+            env_name: 'env_value',
+            'CLI_CORE_RETRY_2': 'other_section',
+        }, clear=True):
+            self.assertEqual(config.get(section, 'retry_2'), 'env_value')
+            self.assertEqual(config.items(section), [
+                {'name': 'retry_2', 'value': 'env_value', 'source': env_name}
+            ])
+
     def test_items(self):
         file_section = "MySection"
         file_value = 'file_value'
