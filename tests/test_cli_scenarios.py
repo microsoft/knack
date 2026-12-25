@@ -73,7 +73,7 @@ class TestCLIScenarios(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 _test('test command -V blah')
 
-    def test_invoke_normalizes_commands_without_modifying_args(self):
+    def _register_test_command(self):
         class MyCommandsLoader(CLICommandsLoader):
             def load_command_table(self, args):
                 command = CLICommand(self.cli_ctx, 'test command', lambda params: params['value'])
@@ -82,12 +82,24 @@ class TestCLIScenarios(unittest.TestCase):
                 return self.command_table
 
         self.mock_ctx.commands_loader_cls = MyCommandsLoader
+
+    def test_invoke_normalizes_commands_without_modifying_args(self):
+        self._register_test_command()
         original = ('TEST', 'Command', '--value', 'MixedCase')
         for args in (original, list(original)):
             with self.subTest(args=args):
                 self.assertEqual(self.mock_ctx.invoke(args, out_file=StringIO()), 0)
                 self.assertEqual(self.mock_ctx.result.result, 'MixedCase')
                 self.assertEqual(tuple(args), original)
+
+    def test_invoke_preserves_completion_args_on_help(self):
+        self._register_test_command()
+        completion_args = ['HELP']
+        with mock.patch.object(self.mock_ctx.completion, 'get_completion_args', return_value=completion_args):
+            with self.assertRaises(SystemExit) as exit_info:
+                self.mock_ctx.invoke(['--version'], out_file=StringIO())
+        self.assertEqual(exit_info.exception.code, 0)
+        self.assertEqual(completion_args, ['HELP'])
 
     def test_cli_exapp1(self):
         def a_test_command_handler(_):
