@@ -47,6 +47,22 @@ class TestCLIConfigDirectory(unittest.TestCase):
         config.set_value('test', 'value', 'persisted')
         self.assertEqual(CLIConfig().get('test', 'value'), 'persisted')
 
+    def test_empty_override_keeps_config_relative_to_working_directory(self):
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.directory)
+        os.environ['CLI_CONFIG_DIR'] = ''
+        with open('config', 'w', encoding='utf-8') as stream:
+            stream.write('[ui]\ncolor = green\n')
+
+        config = CLIConfig(config_dir='fallback')
+
+        self.assertEqual(config.config_dir, '')
+        self.assertEqual(config.config_path, 'config')
+        self.assertEqual(config.get('ui', 'color'), 'green')
+        config.set_value('ui', 'color', 'blue')
+        self.assertEqual(CLIConfig(config_dir='fallback').get('ui', 'color'), 'blue')
+        self.assertFalse(os.path.exists('fallback'))
+
     def test_environment_override_does_not_touch_unusable_default(self):
         # A file in the unused default path makes mkdir fail on every OS.
         with open(self.default_dir, 'w', encoding='utf-8') as stream:
