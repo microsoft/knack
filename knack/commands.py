@@ -354,7 +354,10 @@ class CommandGroup(object):
         import copy
 
         command_name = '{} {}'.format(self.group_name, name) if self.group_name else name
-        command_kwargs = copy.deepcopy(self.group_kwargs)
+        # Keep inherited loaders bound to the original instance when copying group options.
+        loaders = (self.group_kwargs.get('arguments_loader'), self.group_kwargs.get('description_loader'))
+        memo = {id(loader): loader for loader in loaders if callable(loader)}
+        command_kwargs = copy.deepcopy(self.group_kwargs, memo)
         command_kwargs.update(kwargs)
 
         # don't inherit deprecation, preview and experimental info from command group

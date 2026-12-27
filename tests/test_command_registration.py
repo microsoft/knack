@@ -74,6 +74,32 @@ class TestCommandRegistration(unittest.TestCase):
             group.command('sample', 'TestCommandRegistration.sample_command_handler')
         self.assertEqual(cl.command_table['test sample'].description(), 'Group description')
 
+    def test_inherited_bound_loaders_see_current_state(self):
+        class Catalog:
+            text = 'old'
+
+            def arguments(self):
+                return [(self.text, CLICommandArgument(self.text))]
+
+            def description(self):
+                return self.text
+
+        catalog = Catalog()
+        cl = CLICommandsLoader(self.mock_ctx)
+        handler = 'TestCommandRegistration.sample_command_handler'
+        with CommandGroup(cl, 'test', '{}#{{}}'.format(__name__),
+                          arguments_loader=catalog.arguments, description_loader=catalog.description) as group:
+            group.command('one', handler)
+            group.command('two', handler)
+            group.command('override', handler, description_loader=lambda: 'custom')
+
+        catalog.text = 'new'
+        for name, description in [('test one', 'new'), ('test two', 'new'), ('test override', 'custom')]:
+            with self.subTest(command=name):
+                command = cl.command_table[name]
+                command.load_arguments()
+                self.assertEqual((list(command.arguments), command.description()), (['new'], description))
+
     def test_register_cli_argument(self):
         cl = CLICommandsLoader(self.mock_ctx)
         command_name = self._set_command_name('test register sample-command')
