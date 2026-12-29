@@ -51,6 +51,11 @@ class TestCompletion(unittest.TestCase):
         expected_result = ['abc', 'xyz']
         self.assertListEqual(actual_result, expected_result)
 
+    def test_case_insensitive_choices_integers(self):
+        completer = CaseInsensitiveChoicesCompleter([1, 2, 10])
+        self.assertListEqual(list(completer('1')), ['1', '10'])
+        self.assertListEqual(list(completer('')), ['1', '2', '10'])
+
     def test_case_insensitive_choices_list_diff_case(self):
         choices = ['ABC', 'xyz']
         prefix = ''
