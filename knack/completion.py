@@ -13,7 +13,8 @@ ARGCOMPLETE_ENV_NAME = '_ARGCOMPLETE'
 
 class CaseInsensitiveChoicesCompleter(argcomplete.completers.ChoicesCompleter):
     def __call__(self, prefix, **kwargs):
-        return (c for c in self.choices if c.lower().startswith(prefix.lower()))
+        choices = super().__call__(prefix=prefix, **kwargs)
+        return (c for c in choices if c.lower().startswith(prefix.lower()))
 
 
 # Override the choices completer with one that is case insensitive
