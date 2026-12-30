@@ -13,7 +13,8 @@ from io import StringIO
 
 from knack.output import OutputProducer, format_json, format_json_color, format_yaml, format_yaml_color, \
     format_table, format_tsv
-from knack.util import CommandResultItem, normalize_newlines
+from knack.util import CommandResultItem, normalize_newlines, todict
+from knack.validators import DefaultInt, DefaultStr
 from tests.util import MockContext
 
 
@@ -118,6 +119,16 @@ id: 0b1f6472
             """active: true
 id: 0b1f6472
 """))
+
+    def test_out_yaml_preserves_wrapped_dictionary_keys(self):
+        import yaml
+
+        output_producer = OutputProducer(cli_ctx=self.mock_ctx)
+        for keys in ((DefaultInt(0), '0'), (0, DefaultStr('0'))):
+            with self.subTest(keys=tuple(type(key) for key in keys)), StringIO() as stream:
+                data = {keys[0]: 'numeric', keys[1]: 'text'}
+                output_producer.out(CommandResultItem(todict(data)), formatter=format_yaml, out_file=stream)
+                self.assertEqual(yaml.safe_load(stream.getvalue()), {0: 'numeric', '0': 'text'})
 
     def test_out_yaml_byte(self):
         output_producer = OutputProducer(cli_ctx=self.mock_ctx)
