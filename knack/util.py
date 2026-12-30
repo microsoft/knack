@@ -9,6 +9,8 @@ import re
 from datetime import date, time, datetime, timedelta
 from enum import Enum
 
+from .validators import DefaultInt, DefaultStr
+
 NO_COLOR_VARIABLE_NAME = 'KNACK_NO_COLOR'
 
 # Override these values to customize the status message.
@@ -136,7 +138,14 @@ def todict(obj, post_processor=None):  # pylint: disable=too-many-return-stateme
     dictionary in the process
     """
     if isinstance(obj, dict):
-        result = {k: todict(v, post_processor) for (k, v) in obj.items()}
+        result = {}
+        for key, value in obj.items():
+            # Keep wrapped keys representable without coercing numeric keys to strings.
+            if isinstance(key, DefaultInt):
+                key = int(key)
+            elif isinstance(key, DefaultStr):
+                key = str(key)
+            result[key] = todict(value, post_processor)
         return post_processor(obj, result) if post_processor else result
     if isinstance(obj, list):
         return [todict(a, post_processor) for a in obj]
