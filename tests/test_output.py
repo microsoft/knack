@@ -243,6 +243,11 @@ qwerty  0b1f6472qwerty  True
 """))
 
     # TSV output tests
+    def test_tsv_boolean_values(self):
+        rows = [True, False, [True, False], {'a': False, 'b': True}, ['True', 'False']]
+        result = format_tsv(CommandResultItem(rows))
+        self.assertEqual(result, 'true\nfalse\ntrue\tfalse\nfalse\ttrue\nTrue\tFalse\n')
+
     def test_output_format_dict(self):
         obj = {}
         obj['A'] = 1
