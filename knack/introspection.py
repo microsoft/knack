@@ -19,7 +19,7 @@ def extract_full_summary_from_signature(operation):
     summary = ''
     if lines:
         match = re.search(regex, lines)
-        summary = lines[:match.regs[0][0]] if match else lines
+        summary = lines[:match.start()] if match else lines
 
     summary = summary.replace('\n', ' ').replace('\r', '')
     return summary
