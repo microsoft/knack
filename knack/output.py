@@ -217,7 +217,9 @@ class _TsvOutput(object):  # pylint: disable=too-few-public-methods
 
     @staticmethod
     def _dump_obj(data, stream):
-        if isinstance(data, list):
+        if isinstance(data, bool):
+            stream.write(str(data).lower())
+        elif isinstance(data, list):
             stream.write(str(len(data)))
         elif isinstance(data, dict):
             # We need to print something to avoid mismatching
@@ -246,13 +248,6 @@ class _TsvOutput(object):  # pylint: disable=too-few-public-methods
                 stream.write(separator)
                 _TsvOutput._dump_obj(value, stream)
                 separator = '\t'
-        elif isinstance(data, list):
-            for value in data:
-                stream.write(separator)
-                _TsvOutput._dump_obj(value, stream)
-                separator = '\t'
-        elif isinstance(data, bool):
-            _TsvOutput._dump_obj(str(data).lower(), stream)
         else:
             _TsvOutput._dump_obj(data, stream)
         stream.write('\n')
